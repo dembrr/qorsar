@@ -169,3 +169,50 @@ final class ModeSwitch: NSView {
         onPick?(reading)
     }
 }
+
+/// Булавка «поверх всех окон»: контур — обычное окно, залитая жёлтая — закреплено
+final class PinButton: NSView {
+    var pinned = false { didSet { needsDisplay = true; toolTip = tip } }
+    var onToggle: ((Bool) -> Void)?
+    private var hover = false { didSet { needsDisplay = true } }
+
+    init() {
+        super.init(frame: NSRect(x: 0, y: 0, width: 24, height: 22))
+        toolTip = tip
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    private var tip: String { pinned ? "Открепить (⌘P)" : "Поверх всех окон (⌘P)" }
+
+    override var mouseDownCanMoveWindow: Bool { false }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    }
+
+    override func mouseEntered(with event: NSEvent) { hover = true }
+    override func mouseExited(with event: NSEvent) { hover = false }
+
+    override func mouseDown(with event: NSEvent) {
+        pinned.toggle()
+        onToggle?(pinned)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if hover {
+            NSColor(white: 1, alpha: 0.08).setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
+        }
+        let color = pinned ? Theme.yellow : (hover ? Theme.text : Theme.dim)
+        let config = NSImage.SymbolConfiguration(pointSize: 11, weight: .medium)
+            .applying(.init(paletteColors: [color]))
+        guard let image = NSImage(systemSymbolName: pinned ? "pin.fill" : "pin", accessibilityDescription: "Булавка")?
+            .withSymbolConfiguration(config) else { return }
+        let size = image.size
+        image.draw(in: NSRect(x: (bounds.width - size.width) / 2, y: (bounds.height - size.height) / 2,
+                              width: size.width, height: size.height))
+    }
+}

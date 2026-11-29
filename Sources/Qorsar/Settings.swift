@@ -40,4 +40,10 @@ enum Settings {
         }
         set { UserDefaults.standard.set(newValue, forKey: "showInMenuBar") }
     }
+
+    /// Окно заметки поверх всех окон — запоминается между заметками
+    static var pinned: Bool {
+        get { UserDefaults.standard.bool(forKey: "pinned") }
+        set { UserDefaults.standard.set(newValue, forKey: "pinned") }
+    }
 }

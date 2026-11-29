@@ -16,6 +16,7 @@ final class NoteController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSLa
     private let readScroll = NSScrollView()
     private let titleLabel = NSTextField(labelWithString: "")
     private let modeSwitch = ModeSwitch()
+    private let pinButton = PinButton()
     private let hints = NSTextField(labelWithString: "")
     private let statusLabel = NSTextField(labelWithString: "")
     private let titleStrip = NSView()
@@ -76,6 +77,7 @@ final class NoteController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSLa
         closeButton.action = { [weak self] in self?.close() }
         minimizeButton.action = { [weak self] in self?.window.miniaturize(nil) }
         modeSwitch.onPick = { [weak self] in self?.setReading($0) }
+        pinButton.onToggle = { [weak self] in self?.setPinned($0) }
 
         for rule in [titleRule, footerRule] {
             rule.wantsLayer = true
@@ -93,7 +95,7 @@ final class NoteController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSLa
         for view in [editScroll, readScroll, titleStrip, titleRule, footerRule, hints, statusLabel] {
             content.addSubview(view)
         }
-        for view in [buttons, titleLabel, modeSwitch] {
+        for view in [buttons, titleLabel, modeSwitch, pinButton] {
             titleStrip.addSubview(view)
         }
         layoutFooter()
@@ -141,7 +143,10 @@ final class NoteController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSLa
         modeSwitch.setFrameOrigin(NSPoint(
             x: width - modeSwitch.frame.width - 12, y: (Self.titleBar - modeSwitch.frame.height) / 2
         ))
-        let titleWidth = max(0, width - 2 * 140)
+        pinButton.setFrameOrigin(NSPoint(
+            x: modeSwitch.frame.minX - pinButton.frame.width - 6, y: (Self.titleBar - pinButton.frame.height) / 2
+        ))
+        let titleWidth = max(0, width - 2 * 180)
         let titleHeight = titleLabel.intrinsicContentSize.height
         titleLabel.frame = NSRect(
             x: (width - titleWidth) / 2, y: (Self.titleBar - titleHeight) / 2,
@@ -179,6 +184,7 @@ final class NoteController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSLa
             frame.origin = NSPoint(x: visible.midX - size.w / 2, y: visible.midY - size.h / 2)
         }
         window.setFrame(frame, display: true)
+        setPinned(Settings.pinned)
         layoutFooter()
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
@@ -213,6 +219,15 @@ final class NoteController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSLa
         readView.textStorage?.setAttributedString(MD.render(textView.string))
     }
 
+    /// Поверх всех окон, в том числе над полноэкранными приложениями
+    func setPinned(_ on: Bool) {
+        pinButton.pinned = on
+        Settings.pinned = on
+        window.level = on ? .floating : .normal
+        if on { window.collectionBehavior.insert(.fullScreenAuxiliary) }
+        else { window.collectionBehavior.remove(.fullScreenAuxiliary) }
+    }
+
     private func handleKey(_ event: NSEvent) -> Bool {
         if event.keyCode == 53 {
             close()
@@ -230,6 +245,7 @@ final class NoteController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSLa
         switch event.charactersIgnoringModifiers?.lowercased() {
         case "e", "у": setReading(!reading)
         case "s", "ы": save()
+        case "p", "з": setPinned(!pinButton.pinned)
         default: return false
         }
         return true
