@@ -2,6 +2,7 @@
 # Сборка Qorsar.app, подпись и установка в /Applications.
 #   tools/bundle.sh          — собрать, установить и запустить
 #   tools/bundle.sh --no-run — без запуска
+#   tools/bundle.sh --release — универсальная сборка (Apple Silicon + Intel) и zip для GitHub-релиза, без установки
 set -euo pipefail
 
 ROOT=${0:A:h:h}
@@ -10,9 +11,14 @@ VERSION=0.2.0
 DEST=/Applications/Qorsar.app
 BUILD="$ROOT/build/Qorsar.app"
 
-echo "→ release-сборка"
-(cd "$ROOT" && swift build -c release)
-BIN=$(cd "$ROOT" && swift build -c release --show-bin-path)/Qorsar
+RELEASE=0
+[[ " $* " == *" --release "* ]] && RELEASE=1
+ARCHS=()
+(( RELEASE )) && ARCHS=(--arch arm64 --arch x86_64)
+
+echo "→ release-сборка${ARCHS:+ (универсальная)}"
+(cd "$ROOT" && swift build -c release $ARCHS)
+BIN=$(cd "$ROOT" && swift build -c release $ARCHS --show-bin-path)/Qorsar
 
 echo "→ упаковка"
 rm -rf "$BUILD"
@@ -45,6 +51,14 @@ if [[ -n $IDENTITY ]]; then
 else
   echo "→ ad-hoc подпись"
   codesign --force --sign - "$BUILD"
+fi
+
+if (( RELEASE )); then
+  ZIP="$ROOT/build/Qorsar-$VERSION.zip"
+  rm -f "$ZIP"
+  ditto -c -k --norsrc --noextattr --keepParent "$BUILD" "$ZIP"
+  echo "готово: $ZIP"
+  exit 0
 fi
 
 echo "→ установка в $DEST"
