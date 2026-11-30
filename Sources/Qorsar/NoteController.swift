@@ -277,7 +277,7 @@ final class NoteController: NSObject, NSWindowDelegate, NSTextViewDelegate, NSLa
             let now = Date()
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.dateFormat = "yyyy-MM-dd HH-mm-ss"
+            formatter.dateFormat = "HH:mm_dd-MM"
             let stem = formatter.string(from: now)
 
             var destination: URL
